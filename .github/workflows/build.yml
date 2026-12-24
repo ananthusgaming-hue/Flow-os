@@ -1,0 +1,18 @@
+name: Build Flow OS
+on:
+  workflow_dispatch:
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build the ISO
+        run: docker run --rm --privileged -v "$PWD:/repo" -w /repo debian:trixie bash build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flowos-iso
+          path: out/
+          compression-level: 0
+          if-no-files-found: error
