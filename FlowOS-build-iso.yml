@@ -1,0 +1,45 @@
+name: Build FlowOS ISO
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: ['config/**', 'flowos/**', '.github/workflows/build-iso.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install live-build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap xorriso squashfs-tools dosfstools mtools
+      - name: Configure Debian 13 live image
+        run: |
+          lb config \
+            --mode debian \
+            --distribution trixie \
+            --architectures amd64 \
+            --binary-images iso-hybrid \
+            --archive-areas "main contrib non-free-firmware" \
+            --debian-installer false \
+            --bootappend-live "boot=live components username=flow hostname=flowos locales=en_US.UTF-8 keyboard-layouts=us"
+      - name: Build ISO
+        run: sudo lb build
+      - name: Rename and checksum
+        run: |
+          ISO="$(find . -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          mv "$ISO" FlowOS-Debian13-amd64.iso
+          sha256sum FlowOS-Debian13-amd64.iso > FlowOS-Debian13-amd64.iso.sha256
+          ls -lh FlowOS-Debian13-amd64.iso
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlowOS-Debian13-amd64
+          path: |
+            FlowOS-Debian13-amd64.iso
+            FlowOS-Debian13-amd64.iso.sha256
+          if-no-files-found: error
+          retention-days: 14
